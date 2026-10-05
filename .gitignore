@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.nbi
+*.nbc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Simulation output, Slurm logs and task lists (regenerate with make_tasks*.py)
+slurm/*/results*/
+slurm/*/test/
+slurm/*/logs/
+slurm/*/tasks*.tsv
+*.out
+*.err
+*.log
+
+# Processed data and theory caches (regenerate; see data/README.md)
+data/*
+!data/README.md
+*.npz
+*.npy
+*.json
+
+# Figures and archives
+figures/output/
+*.pdf
+*.png
+*.tgz
+*.tar.gz
+*.zip
+
+# OS / editors
+.DS_Store
+._*
+*.swp
