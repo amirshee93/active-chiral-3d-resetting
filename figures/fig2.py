@@ -49,7 +49,7 @@ for panel, ax in enumerate(axs):
         assert np.allclose(th, ref, rtol=1e-7)
         nb = P2.sim_symbols(ax, x, y, e, c, m)
         print(f'({"ab"[panel]}) {v:g}: n={len(x)} max|dev|={np.max(abs(y/th-1)):.3%} bars={nb}')
-    ax.text(0.95, 0.94, f'({"ab"[panel]})', transform=ax.transAxes, ha='right', va='top', fontsize=9.5, fontweight='bold')
+    ax.text(0.95, 0.94, rf'$\mathrm{{({"ab"[panel]})}}$', transform=ax.transAxes, ha='right', va='top', fontsize=9.5)
     h = [Line2D([], [], color=c, ls=s, lw=1.25, marker=m, ms=3.5, mfc='white', mew=0.75) for c, s, m in zip(COL, LS, MK)]
     ax.legend(h, [rf'$u_{{0z}}={v:g}$' if panel == 0 else rf'$D_r={v:g}$' for v in vals],
               loc='lower left' if panel == 0 else 'upper left', frameon=False, fontsize=8, handlelength=2.3, labelspacing=0.45)

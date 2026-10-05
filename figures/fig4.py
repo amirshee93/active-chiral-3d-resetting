@@ -41,8 +41,8 @@ def style(ax):
 
 def label(ax, k, x=0.95, y=0.94, ha='right', box=False):
     kw = dict(boxstyle='square,pad=0.15', fc='white', ec='none', alpha=0.85) if box else None
-    ax.text(x, y, f'({chr(97+k)})', transform=ax.transAxes, ha=ha, va='top',
-            fontsize=9.5, fontweight='bold', bbox=kw, zorder=10)
+    ax.text(x, y, rf'$\mathrm{{({chr(97+k)})}}$', transform=ax.transAxes, ha=ha, va='top',
+            fontsize=9.5, bbox=kw, zorder=10)
 
 def logx(ax):
     ax.set_xscale('log'); ax.xaxis.set_major_locator(LogLocator(10, numticks=10))

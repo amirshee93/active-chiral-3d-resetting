@@ -129,7 +129,7 @@ def style_axis(ax):
     ax.tick_params(which='minor',length=1.6)
 
 def panel_label(ax,k,x=0.95,y=0.94):
-    ax.text(x,y,f'({chr(97+k)})',transform=ax.transAxes,ha='right',va='top',fontsize=9.5,fontweight='bold')
+    ax.text(x,y,rf'$\mathrm{{({chr(97+k)})}}$',transform=ax.transAxes,ha='right',va='top',fontsize=9.5)
 
 def load_partial(path):
     data=np.loadtxt(path)

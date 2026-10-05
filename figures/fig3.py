@@ -31,7 +31,7 @@ COL = ['#0072B2', '#009E73', '#D55E00']; LS = ['-', '--', ':']; MK = ['o', 's', 
 CASES = [(0.3, 0.5, 'k', 'o', '-'), (0.3, 0.9, '#E69F00', 's', '--'), (0.0, 0.9, '#56B4E9', '^', '-.')]
 
 def label(ax, k):
-    ax.text(0.95, 0.94, f'({chr(97+k)})', transform=ax.transAxes, ha='right', va='top', fontsize=9.5, fontweight='bold')
+    ax.text(0.95, 0.94, rf'$\mathrm{{({chr(97+k)})}}$', transform=ax.transAxes, ha='right', va='top', fontsize=9.5)
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument('--output-dir', type=Path, default=OUTDEF)

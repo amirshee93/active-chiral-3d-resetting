@@ -151,8 +151,8 @@ for f in 1 2 3 4 5 6 7; do python figures/fig$f.py; done
 
 Figure 7 and panels (a)-(d) of Fig. 1 need no simulation data. Panel (c) of Fig. 3 is pure theory.
 With the processed data used for the paper, the scripts reproduce Figs. 1-6 of the submitted
-manuscript byte for byte (PNG output); Fig. 7 has the same curves, with minor differences in axis
-annotations from the submitted file.
+manuscript byte for byte (PNG output); Fig. 7 reproduces the submitted file exactly when run with
+matplotlib 3.10.3 (other matplotlib versions may shift text placement by about a pixel).
 
 ## Notes
 

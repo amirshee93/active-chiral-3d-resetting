@@ -59,7 +59,7 @@ def sparse(axis, decades):
     axis.set_minor_locator(LogLocator(10, subs=np.arange(1, 10) * .1, numticks=100))
 
 def label(ax, k, x=0.95, y=0.95, ha='right'):
-    ax.text(x, y, f'({chr(97+k)})', transform=ax.transAxes, ha=ha, va='top', fontsize=9.5, fontweight='bold')
+    ax.text(x, y, rf'$\mathrm{{({chr(97+k)})}}$', transform=ax.transAxes, ha=ha, va='top', fontsize=9.5)
 
 def _unused_side_marks(ax, vals, side='right'):
     tr = matplotlib.transforms.blended_transform_factory(ax.transAxes, ax.transData)

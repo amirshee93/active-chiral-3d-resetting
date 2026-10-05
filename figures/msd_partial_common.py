@@ -45,7 +45,7 @@ def style_axis(ax):
 
 
 def panel_label(ax, k):
-    ax.text(0.95,0.94,f'({chr(97+k)})',transform=ax.transAxes,ha='right',va='top',fontsize=9.5,fontweight='bold')
+    ax.text(0.95,0.94,rf'$\mathrm{{({chr(97+k)})}}$',transform=ax.transAxes,ha='right',va='top',fontsize=9.5)
 
 
 def load_partial(path):

@@ -336,8 +336,8 @@ def draw_correlations(fig, data_dir):
         ax.set_xlabel(r"$t$", fontsize=9, labelpad=1)
         if i == 0: ax.set_ylabel(r"$C_r(t)$", fontsize=9, labelpad=2)
         else: ax.tick_params(labelleft=False)
-        ax.text(0.96,0.94,f"({chr(ord('e')+i)})",transform=ax.transAxes,
-                ha="right",va="top",fontsize=9.5,fontweight="bold",color=INK)
+        ax.text(0.96,0.94,rf"$\mathrm{{({chr(ord('e')+i)})}}$",transform=ax.transAxes,
+                ha="right",va="top",fontsize=9.5,color=INK)
         ax.text(0.51,0.94,rf"$u_{{0z}}={uz:g}$",transform=ax.transAxes,
                 ha="center",va="top",fontsize=8.5,color=INK)
         if i == 2:
@@ -421,7 +421,7 @@ def main():
 
     for key, letter in zip("abcd", ["(a)", "(b)", "(c)", "(d)"]):
         left = slots[key][0]
-        fig.text(left + 0.004, 0.985, letter, fontsize=9.5, fontweight="bold", ha="left", va="top", color=INK)
+        fig.text(left + 0.004, 0.985, rf"$\mathrm{{{letter}}}$", fontsize=9.5, ha="left", va="top", color=INK)
     fig.text(slots["b"][0] + 0.5 * slots["b"][2], 0.985, r"$D=D_r=0$", fontsize=8, ha="center", va="top", color=INK)
     fig.text(slots["c"][0] + 0.5 * slots["c"][2], 0.985, r"complete, $a=0$", fontsize=8, ha="center", va="top", color=INK)
     fig.text(slots["d"][0] + 0.5 * slots["d"][2], 0.985, r"partial, $a=0.4$", fontsize=8, ha="center", va="top", color=INK)
