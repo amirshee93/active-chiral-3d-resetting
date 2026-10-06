@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fig. 5(a) validation: K in the passive and ballistic limits, dt bias, timing.
+# Fig. 5(a) validation on VACC: Kst in the passive and ballistic limits, dt bias, timing.
 #SBATCH --job-name=atp3d_kurt_test
 ##SBATCH --account=<your_allocation>   # enable and set, or pass: sbatch -A <account> ...
 #SBATCH --partition=short

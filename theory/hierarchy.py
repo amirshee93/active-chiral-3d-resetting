@@ -5,6 +5,18 @@ l in {0,1} (ux^2 -> 1-uy^2-uz^2 on the unit sphere) and (i+j+k)+(l+m+n) <= NMAX.
 Generator: L = v0 u.grad_r + D lap_r + Dr R^2 + omega (z x u).grad_u,
 R^2 f = |u|^2 lap_u f - (u.grad_u)^2 f - (u.grad_u) f   (|u|=1 imposed afterwards).
 Steady balance: <L psi> - r<psi> + r <psi(a r, u0)> = 0.
+
+The paper kurtosis is the JCP excess kurtosis of Pattanayak, Shee, Chaudhuri &
+Chaudhuri, J. Chem. Phys. 163, 244902 (2025),
+    Kst = <r^4> / mu4 - 1,
+    mu4 = (tr C)^2 + 2 tr(C^2) + 2 |m|^2 tr C + 4 m^T C m + |m|^4,
+with m = <r> and C the covariance. mu4 is <|r|^4> of the Gaussian N(m, C), so
+Kst = 0 for every Gaussian, displaced or anisotropic. Equivalently
+    mu4 = <r^2>^2 + 2 sum_ij <ri rj>^2 - 2 |m|^4.
+solve() returns this as ``Kst`` and as ``K`` (same value). The retired raw
+normalization <r^4>/<r^2>^2 - 5/3 is stored only as ``K_raw`` and is not a
+paper quantity: it is nonzero for a displaced or anisotropic Gaussian, and its
+partial-resetting limit -2/3 is not the Kst -> 0 (Gaussian) limit.
 """
 import itertools, functools
 import numpy as np
@@ -103,6 +115,68 @@ def build2(nmax=NMAX):
         ops[name] = M; consts[name] = cv
     return B, idx, ops, consts
 
+def mu4_of(m, C):
+    """<|r|^4> of the Gaussian N(m, C). JCP Eqs. (A14)-(A15), kept for nonzero mean."""
+    m = np.asarray(m, float)
+    C = np.asarray(C, float)
+    t = float(np.trace(C))
+    mm = float(m @ m)
+    return t**2 + 2.0 * float(np.trace(C @ C)) + 2.0 * mm * t + 4.0 * float(m @ C @ m) + mm**2
+
+
+def mu4_raw(m, S):
+    """Same mu4 from raw moments S_ij = <r_i r_j> and m = <r>."""
+    m = np.asarray(m, float)
+    S = np.asarray(S, float)
+    r2 = float(np.trace(S))
+    mm = float(m @ m)
+    return r2**2 + 2.0 * float(np.sum(S * S)) - 2.0 * mm**2
+
+
+def kst_from_moments(m, S, r4):
+    """Kst = <r^4>/mu4 - 1. Returns (Kst, mu4, C)."""
+    m = np.asarray(m, float)
+    S = np.asarray(S, float)
+    C = S - np.outer(m, m)
+    mu_c = mu4_of(m, C)
+    mu_r = mu4_raw(m, S)
+    if abs(mu_c - mu_r) > 1e-8 * max(1.0, abs(mu_c)):
+        raise RuntimeError(f'mu4 forms disagree: covariance {mu_c} vs raw {mu_r}')
+    return float(r4) / mu_c - 1.0, mu_c, C
+
+
+def kst_from_samples(X):
+    """Kst of a sample cloud X with shape (N, 3), using the population moments."""
+    X = np.asarray(X, float)
+    m = X.mean(axis=0)
+    S = (X.T @ X) / len(X)
+    r4 = float(np.mean(np.sum(X * X, axis=1) ** 2))
+    return kst_from_moments(m, S, r4)[0]
+
+
+def kst_passive(a):
+    """Partial resetting, v0 = 0: (1-a^2)/(1+a^2). Equals 1 at a = 0 and 0 as a -> 1."""
+    return (1.0 - a**2) / (1.0 + a**2)
+
+
+def kst_ballistic(a):
+    """Partial resetting, D = Dr = omega = 0. Equals 7/5 at a = 0 and 0 as a -> 1."""
+    return ((1.0 - a)**2 * (1.0 + a) * (a**3 + 4.0 * a**2 + 4.0 * a + 7.0)
+            / ((1.0 + a**2) * (1.0 + a + a**2) * (5.0 - 2.0 * a - a**2)))
+
+
+def kst_straight(eps):
+    """Straight run, Dr -> 0 and omega = 0 (or u0z = 1). eps = D*r/v0**2.
+    (24 + 120 eps + 120 eps**2)/(10 + 40 eps + 60 eps**2) - 1.
+    """
+    return (24.0 + 120.0 * eps + 120.0 * eps**2) / (10.0 + 40.0 * eps + 60.0 * eps**2) - 1.0
+
+
+def kst_circling(omega, r=1.0):
+    """Deterministic circling, D = Dr = 0, u0z = 0: (7 r^2 - 2 omega^2)/(5 r^2 + 14 omega^2)."""
+    return (7.0 * r**2 - 2.0 * omega**2) / (5.0 * r**2 + 14.0 * omega**2)
+
+
 def solve(r=1.0, D=1.0, Dr=0.5, omega=2.5, v0=10.0, uz0=0.5, a=0.0, nmax=NMAX):
     B, idx, ops, consts = build2(nmax)
     N = len(B)
@@ -118,17 +192,48 @@ def solve(r=1.0, D=1.0, Dr=0.5, omega=2.5, v0=10.0, uz0=0.5, a=0.0, nmax=NMAX):
             A[q, idx[(i, j, k, 0, 0, 0)]] += r * a**(i + j + k) * uval
     sol = np.linalg.solve(A, b)
     g = lambda *e: sol[idx[e]]
-    r2 = g(2,0,0,0,0,0) + g(0,2,0,0,0,0) + g(0,0,2,0,0,0)
-    r4 = (g(4,0,0,0,0,0) + g(0,4,0,0,0,0) + g(0,0,4,0,0,0)
-          + 2 * (g(2,2,0,0,0,0) + g(2,0,2,0,0,0) + g(0,2,2,0,0,0)))
-    out = dict(r2=r2, r4=r4, K=r4 / r2**2 - 5 / 3,
-               x2=g(2,0,0,0,0,0), x4=g(4,0,0,0,0,0), y2=g(0,2,0,0,0,0), y4=g(0,4,0,0,0,0),
-               z2=g(0,0,2,0,0,0), z4=g(0,0,4,0,0,0),
-               mean=np.array([g(1,0,0,0,0,0), g(0,1,0,0,0,0), g(0,0,1,0,0,0)]))
-    return out
+    mean = np.array([g(1, 0, 0, 0, 0, 0), g(0, 1, 0, 0, 0, 0), g(0, 0, 1, 0, 0, 0)])
+    x2, y2, z2 = g(2, 0, 0, 0, 0, 0), g(0, 2, 0, 0, 0, 0), g(0, 0, 2, 0, 0, 0)
+    xy, xz, yz = g(1, 1, 0, 0, 0, 0), g(1, 0, 1, 0, 0, 0), g(0, 1, 1, 0, 0, 0)
+    S = np.array([[x2, xy, xz], [xy, y2, yz], [xz, yz, z2]])
+    r2 = float(x2 + y2 + z2)
+    r4 = (g(4, 0, 0, 0, 0, 0) + g(0, 4, 0, 0, 0, 0) + g(0, 0, 4, 0, 0, 0)
+          + 2 * (g(2, 2, 0, 0, 0, 0) + g(2, 0, 2, 0, 0, 0) + g(0, 2, 2, 0, 0, 0)))
+    Kst, mu4, C = kst_from_moments(mean, S, r4)
+    # Retired raw normalization. Not the paper quantity (nonzero on a Gaussian).
+    K_raw = r4 / r2**2 - 5.0 / 3.0
+    return dict(r2=r2, r4=r4, mu4=mu4, Kst=Kst, K=Kst, K_raw=K_raw,
+                x2=x2, x4=g(4, 0, 0, 0, 0, 0), y2=y2, y4=g(0, 4, 0, 0, 0, 0),
+                z2=z2, z4=g(0, 0, 4, 0, 0, 0), xy=xy, xz=xz, yz=yz,
+                mean=mean, S=S, C=C)
 
 def msd_exact(Dr, r, omega, D, v0, uz, a=0.0):
     lam = r + 2 * Dr
     m0 = 6 * D / r + 2 * v0**2 / (r * (omega**2 + lam**2)) * (lam + omega**2 * (2 * Dr + r * uz**2) / (lam * (r + 6 * Dr)))
     q0 = v0**2 * (uz**2 / lam**2 + (1 - uz**2) / (lam**2 + omega**2))
     return m0 / (1 - a**2) + 2 * a / (1 + a) * q0 / (1 - a)**2
+
+
+if __name__ == '__main__':
+    # Closed limits of Kst (manuscript Sec. VI). K_raw is printed only to show it is not Kst.
+    pas = solve(v0=0.0, Dr=0.5, uz0=0.3)
+    bal = solve(D=0.0, Dr=0.0, omega=0.0, uz0=0.3, v0=10.0)
+    cir = solve(D=0.0, Dr=0.0, omega=2.5, v0=10.0, uz0=0.0)
+    straight = solve(D=1.0, Dr=1e-12, omega=0.0, v0=10.0, uz0=0.0)
+    assert abs(pas['Kst'] - 1.0) < 1e-9
+    assert abs(bal['Kst'] - 7.0 / 5.0) < 1e-9
+    assert abs(cir['Kst'] - kst_circling(2.5)) < 1e-9
+    assert abs(straight['Kst'] - kst_straight(0.01)) < 1e-6
+    for a in (0.0, 0.3, 0.6, 0.9):
+        assert abs(solve(v0=0.0, a=a)['Kst'] - kst_passive(a)) < 1e-9
+        assert abs(solve(D=0.0, Dr=0.0, omega=0.0, a=a, uz0=0.3)['Kst'] - kst_ballistic(a)) < 1e-8
+    rng = np.random.default_rng(1)
+    for _ in range(3):
+        m = rng.normal(size=3)
+        A = rng.normal(size=(3, 3))
+        C = A @ A.T + 0.1 * np.eye(3)
+        X = rng.multivariate_normal(m, C, size=2_000_000)
+        assert abs(kst_from_samples(X)) < 0.01
+    print('passive', pas['Kst'], 'ballistic', bal['Kst'], 'circling', cir['Kst'],
+          'straight', straight['Kst'])
+    print('K_raw (retired, not the paper quantity) passive', pas['K_raw'], 'ballistic', bal['K_raw'])

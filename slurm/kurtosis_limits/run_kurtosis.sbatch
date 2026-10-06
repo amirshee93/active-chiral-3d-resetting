@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fig. 5(a) Langevin runs: excess kurtosis vs a in the passive and
+# Fig. 5(a) Langevin runs: excess kurtosis Kst vs a in the passive and
 # ballistic limits of partial resetting.
 #   cd slurm/kurtosis_limits
 #   python make_tasks_kurtosis.py

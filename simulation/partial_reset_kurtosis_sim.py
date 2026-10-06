@@ -2,8 +2,14 @@
 """Langevin simulation of a 3D active Brownian particle with constant torque
 omega*z_hat, under Poissonian *partial* resetting (r, u) -> (a r, u0) at rate r,
 extended to record the steady fourth moment <r^4> and the excess kurtosis
-    K = <r^4>/<r^2>^2 - 5/3                                   [eq. kurtosis]
-(paper: active_torque_3d_resetting, Sec. kurtosis, Fig. fig:K_partial_limits).
+in the JCP definition (Pattanayak, Shee, Chaudhuri & Chaudhuri, J. Chem. Phys.
+163, 244902, 2025),
+    Kst = <r^4> / mu4 - 1,
+    mu4 = <r^2>^2 + 2 sum_ij <ri rj>^2 - 2 |<r>|^4
+(equivalently mu4 from the mean m and the covariance C). mu4 is <|r|^4> of the
+Gaussian with the same mean and covariance, so Kst = 0 for every Gaussian.
+The retired raw normalization <r^4>/<r^2>^2 - 5/3 is not computed: it is not the
+paper quantity, and partial resetting does not drive it to the Gaussian value.
 Copy of simulation/partial_reset_sim.py (validated for Figs. 2, 3);
 the dynamics and integrator are unchanged, except that the noise draws are skipped
 when D = 0 (translational) or D_r = 0 (rotational), which only changes the RNG stream.
@@ -20,15 +26,18 @@ u0 = (sqrt(1 - u0z^2), 0, u0z).  All particles start at r = 0, u = u0.
 Steady-state observables: time average (after t_eq) of ensemble averages over N
 independent particles, sampled every `sample_dt`.  Particles are split into G groups
 (particle i -> group i mod G).  Errors: standard error over groups for linear
-observables; for K (a ratio) the jackknife over groups (per-group K and its SE are
-also stored).
+observables; for Kst (a ratio of moments) the jackknife over groups. Each group
+stores the mean, the full second-moment tensor and <r^4>, which is what mu4 needs.
 
-Closed-form limits (main.tex):
+Closed-form limits:
   v0 = 0:            <r^2> = 6D/[r(1-a^2)], <r^4> = 120 D^2/[r^2 (1-a^2)^2 (1+a^2)],
-                     K = 5(1-a^2)/[3(1+a^2)]                      [eq. K_passive_partial]
+                     Kst = (1-a^2)/(1+a^2)                        -> 0 as a -> 1
   D = Dr = omega = 0: <r^2> = 2 v0^2/[r^2 (1-a)(1-a^2)],
                      <r^4> = 24 v0^4/[r^4 (1-a)(1-a^2)(1-a^3)(1-a^4)],
-                     K = 6/[(1+a^2)(1+a+a^2)] - 5/3               [eq. K_ballistic_partial]
+                     Kst = (1-a)^2 (1+a) (7+4a+4a^2+a^3)
+                           / [(1+a^2)(1+a+a^2)(5-2a-a^2)]         -> 0 as a -> 1
+                     with mu4 = 3<r^2>^2 - 2|<r>|^4 in this limit.
+Both limits equal 1 and 7/5 at a = 0. Kst stays non-negative.
 """
 from __future__ import annotations
 
@@ -40,6 +49,43 @@ import time
 
 import numpy as np
 from numba import njit
+
+# group_acc columns: sums over the samples in one group (not means).
+# x, y, z, xx, yy, zz, xy, xz, yz, uz, uz2, u.u0, count, r4
+C_X, C_Y, C_Z = 0, 1, 2
+C_XX, C_YY, C_ZZ, C_XY, C_XZ, C_YZ = 3, 4, 5, 6, 7, 8
+C_UZ, C_UZ2, C_UU0, C_CNT, C_R4 = 9, 10, 11, 12, 13
+N_ACC = 14
+
+
+def kst_passive(a):
+    """v0 = 0. Equals 1 at a = 0."""
+    return (1.0 - a * a) / (1.0 + a * a)
+
+
+def kst_ballistic(a):
+    """D = Dr = omega = 0. Equals 7/5 at a = 0."""
+    return ((1.0 - a) ** 2 * (1.0 + a) * (a ** 3 + 4.0 * a * a + 4.0 * a + 7.0)
+            / ((1.0 + a * a) * (1.0 + a + a * a) * (5.0 - 2.0 * a - a * a)))
+
+
+def kst_from_sums(sx, sy, sz, sxx, syy, szz, sxy, sxz, syz, sr4, cnt):
+    """Kst from un-normalized sums. mu4 = <r^2>^2 + 2 sum_ij <ri rj>^2 - 2|<r>|^4."""
+    cnt = float(cnt)
+    m = np.array([sx, sy, sz], dtype=float) / cnt
+    S = np.array([[sxx, sxy, sxz],
+                  [sxy, syy, syz],
+                  [sxz, syz, szz]], dtype=float) / cnt
+    r2 = float(S[0, 0] + S[1, 1] + S[2, 2])
+    r4 = float(sr4) / cnt
+    mm = float(m @ m)
+    mu4 = r2 * r2 + 2.0 * float(np.sum(S * S)) - 2.0 * mm * mm
+    return r4 / mu4 - 1.0, mu4, r2, r4, m
+
+
+def kst_of_total(tot):
+    return kst_from_sums(tot[C_X], tot[C_Y], tot[C_Z], tot[C_XX], tot[C_YY], tot[C_ZZ],
+                         tot[C_XY], tot[C_XZ], tot[C_YZ], tot[C_R4], tot[C_CNT])
 
 
 # ----------------------------------------------------------------- theory
@@ -66,25 +112,31 @@ def theory(Dr, a, uz, r, omega, D, v0):
     uz2 = (2 * Dr + r * uz**2) / (r + 6 * Dr)
     th = dict(msd=msd, meansq=meansq, var=var, msd0=m0, meansq0=q0,
               var0=m0 - q0, C_uu0=C, uz_mean=uz_mean, uz2_mean=uz2,
-              r4=None, K=None, limit=None)
+              r4=None, mu4=None, Kst=None, K=None, limit=None)
     if v0 == 0.0:
         th['r4'] = 120 * D**2 / (r**2 * (1 - a**2) ** 2 * (1 + a**2))
-        th['K'] = 5 * (1 - a**2) / (3 * (1 + a**2))
+        th['mu4'] = (5.0 / 3.0) * msd**2          # <|r|^4> of the isotropic Gaussian with this <r^2>
         th['limit'] = 'passive'
+        closed = kst_passive(a)
     elif D == 0.0 and Dr == 0.0 and omega == 0.0:
         th['r4'] = 24 * v0**4 / (r**4 * (1 - a) * (1 - a**2) * (1 - a**3) * (1 - a**4))
-        th['K'] = 6 / ((1 + a**2) * (1 + a + a**2)) - 5 / 3
+        th['mu4'] = 3.0 * msd**2 - 2.0 * meansq**2   # mu4 = 3<s^2>^2 - 2<s>^4 along the run
         th['limit'] = 'ballistic'
+        closed = kst_ballistic(a)
+    else:
+        closed = None
     if th['r4'] is not None:
-        assert abs(th['K'] - (th['r4'] / msd**2 - 5 / 3)) < 1e-9
+        th['Kst'] = th['r4'] / th['mu4'] - 1.0
+        th['K'] = th['Kst']
+        assert abs(th['Kst'] - closed) < 1e-8
     return th
 
 
 # ----------------------------------------------------------------- kernel
 @njit(cache=True)
 def _run(N, G, Dr, a, u0x, u0z, r, omega, D, v0, dt, n_eq, n_meas, every, rng):
-    # acc columns: x, y, z, r2, uz, uz2, u.u0, count, r4
-    acc = np.zeros((G, 9))
+    # acc columns: x, y, z, xx, yy, zz, xy, xz, yz, uz, uz2, u.u0, count, r4
+    acc = np.zeros((G, 14))
     c = math.cos(omega * dt)
     s = math.sin(omega * dt)
     srot = math.sqrt(2.0 * Dr * dt)
@@ -100,7 +152,9 @@ def _run(N, G, Dr, a, u0x, u0z, r, omega, D, v0, dt, n_eq, n_meas, every, rng):
         ux = u0x
         uy = 0.0
         uz = u0z
-        sx = 0.0; sy = 0.0; sz = 0.0; sr2 = 0.0; sr4 = 0.0
+        sx = 0.0; sy = 0.0; sz = 0.0
+        sxx = 0.0; syy = 0.0; szz = 0.0; sxy = 0.0; sxz = 0.0; syz = 0.0
+        sr4 = 0.0
         suz = 0.0; suz2 = 0.0; suu0 = 0.0; cnt = 0.0
         for step in range(n_tot):
             ox = ux; oy = uy; oz = uz
@@ -142,13 +196,17 @@ def _run(N, G, Dr, a, u0x, u0z, r, omega, D, v0, dt, n_eq, n_meas, every, rng):
             if step >= n_eq and (step - n_eq) % every == 0:
                 q = x * x + y * y + z * z
                 sx += x; sy += y; sz += z
-                sr2 += q; sr4 += q * q
+                sxx += x * x; syy += y * y; szz += z * z
+                sxy += x * y; sxz += x * z; syz += y * z
+                sr4 += q * q
                 suz += uz; suz2 += uz * uz
                 suu0 += ux * u0x + uz * u0z
                 cnt += 1.0
-        acc[g, 0] += sx; acc[g, 1] += sy; acc[g, 2] += sz; acc[g, 3] += sr2
-        acc[g, 4] += suz; acc[g, 5] += suz2; acc[g, 6] += suu0; acc[g, 7] += cnt
-        acc[g, 8] += sr4
+        acc[g, 0] += sx; acc[g, 1] += sy; acc[g, 2] += sz
+        acc[g, 3] += sxx; acc[g, 4] += syy; acc[g, 5] += szz
+        acc[g, 6] += sxy; acc[g, 7] += sxz; acc[g, 8] += syz
+        acc[g, 9] += suz; acc[g, 10] += suz2; acc[g, 11] += suu0
+        acc[g, 12] += cnt; acc[g, 13] += sr4
     return acc
 
 
@@ -163,14 +221,18 @@ def default_teq(Dr, a, r):
 
 
 def kurt_stats(acc):
-    """Pooled K, jackknife SE over groups, and per-group mean/SE."""
+    """Pooled Kst, jackknife SE over groups, and per-group mean/SE."""
+    if acc.shape[1] != N_ACC:
+        raise ValueError(f'group_acc has {acc.shape[1]} columns; Kst needs the {N_ACC}-column '
+                         'second-moment layout (re-run partial_reset_kurtosis_sim.py)')
     G = acc.shape[0]
-    cnt = acc[:, 7]; r2 = acc[:, 3]; r4 = acc[:, 8]
-    K = lambda c, a2, a4: (a4 / c) / (a2 / c) ** 2 - 5.0 / 3.0
-    Kpool = float(K(cnt.sum(), r2.sum(), r4.sum()))
-    Kjk = np.array([K(cnt.sum() - cnt[g], r2.sum() - r2[g], r4.sum() - r4[g]) for g in range(G)])
+    tot = acc.sum(axis=0)
+    Kpool = float(kst_of_total(tot)[0])
+    Kjk = np.empty(G)
+    for g in range(G):
+        Kjk[g] = kst_of_total(tot - acc[g])[0]
     jk_se = float(math.sqrt((G - 1) / G * np.sum((Kjk - Kjk.mean()) ** 2)))
-    Kg = K(cnt, r2, r4)
+    Kg = np.array([kst_of_total(acc[g])[0] for g in range(G)])
     return Kpool, jk_se, float(Kg.mean()), float(np.std(Kg, ddof=1) / math.sqrt(G)), Kg
 
 
@@ -207,20 +269,18 @@ def main():
                dt, n_eq, n_meas, every, np.random.default_rng(A.seed))
     wall = time.time() - t0
 
-    cnt = acc[:, 7]
-    mean_g = acc[:, 0:3] / cnt[:, None]
-    msd_g = acc[:, 3] / cnt
-    r4_g = acc[:, 8] / cnt
+    cnt = acc[:, C_CNT]
+    mean_g = acc[:, C_X:C_Z + 1] / cnt[:, None]
+    msd_g = (acc[:, C_XX] + acc[:, C_YY] + acc[:, C_ZZ]) / cnt
+    r4_g = acc[:, C_R4] / cnt
     msq_g = (mean_g**2).sum(axis=1)
     var_g = msd_g - msq_g
     G = A.groups
     se = lambda v: float(np.std(v, ddof=1) / math.sqrt(G))
     tot = acc.sum(axis=0)
-    mean = tot[0:3] / tot[7]
-    msd = tot[3] / tot[7]
-    r4 = tot[8] / tot[7]
+    Kpool, _mu4, msd, r4, mean = kst_of_total(tot)
     msq = float((mean**2).sum())
-    Kpool, Kjk, Kgm, Kgse, Kg = kurt_stats(acc)
+    Kpool, Kse, Kgm, Kgse, Kg = kurt_stats(acc)
     th = theory(A.Dr, A.a, u0z, A.r, A.omega, A.D, A.v0)
     res = dict(
         params=dict(Dr=A.Dr, a=A.a, uz0=u0z, r=A.r, omega=A.omega, D=A.D, v0=A.v0,
@@ -228,13 +288,14 @@ def main():
                     sample_dt=every * dt, seed=A.seed),
         msd=float(msd), msd_err=se(msd_g),
         r4=float(r4), r4_err=se(r4_g),
-        K=Kpool, K_err=Kjk, K_groupmean=Kgm, K_groupmean_err=Kgse,
+        mu4=float(_mu4),
+        Kst=Kpool, K=Kpool, Kst_err=Kse, K_err=Kse, K_groupmean=Kgm, K_groupmean_err=Kgse,
         mean=[float(v) for v in mean], mean_err=[se(mean_g[:, k]) for k in range(3)],
         meansq=msq, meansq_err=se(msq_g),
         var=float(msd - msq), var_err=se(var_g),
-        uz_mean=float(tot[4] / tot[7]), uz_mean_err=se(acc[:, 4] / cnt),
-        uz2_mean=float(tot[5] / tot[7]), uz2_mean_err=se(acc[:, 5] / cnt),
-        C_uu0=float(tot[6] / tot[7]), C_uu0_err=se(acc[:, 6] / cnt),
+        uz_mean=float(tot[C_UZ] / tot[C_CNT]), uz_mean_err=se(acc[:, C_UZ] / cnt),
+        uz2_mean=float(tot[C_UZ2] / tot[C_CNT]), uz2_mean_err=se(acc[:, C_UZ2] / cnt),
+        C_uu0=float(tot[C_UU0] / tot[C_CNT]), C_uu0_err=se(acc[:, C_UU0] / cnt),
         group_acc=acc.tolist(),
         theory=th, wall_s=wall)
     os.makedirs(os.path.dirname(os.path.abspath(A.out)), exist_ok=True)
@@ -243,7 +304,7 @@ def main():
     os.replace(A.out + '.tmp', A.out)
     print(f"Dr={A.Dr:g} a={A.a:g} uz0={u0z:g} r={A.r:g} omega={A.omega:g} D={A.D:g} v0={A.v0:g} "
           f"dt={dt:g} teq={teq:g} tmeas={A.tmeas:g} N={A.N} G={G}")
-    for k in ('msd', 'r4', 'K', 'meansq', 'var'):
+    for k in ('msd', 'r4', 'Kst', 'meansq', 'var'):
         e = res.get(k + '_err', float('nan')); t = th.get(k)
         if t is None:
             print(f"  {k:6s} sim={res[k]:.6g} +- {e:.2g}")
