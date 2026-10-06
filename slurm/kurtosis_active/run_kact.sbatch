@@ -1,5 +1,5 @@
 #!/bin/bash
-# Figs. 4 and 5(b),(c): Langevin excess-kurtosis scans S1-S4 (same tasks.tsv columns as run_kurtosis.sbatch).
+# Figs. 4 and 5(b),(c): Langevin Kst scans S1-S4 (same tasks.tsv columns as run_kurtosis.sbatch).
 #   cd slurm/kurtosis_active
 #   python make_tasks_kurtosis_active.py
 #   sbatch --array=0-$(( $(wc -l < tasks.tsv) - 2 )) run_kact.sbatch

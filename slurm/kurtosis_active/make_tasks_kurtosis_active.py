@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""tasks.tsv for the Langevin points of Figs. 4 and 5(b),(c) (excess kurtosis),
+"""tasks.tsv for the Langevin points of Figs. 4 and 5(b),(c) (excess kurtosis Kst),
 run with simulation/partial_reset_kurtosis_sim.py via run_kact.sbatch. Columns:
   idx tag case a r D Dr omega v0 uz0 N groups dt teq tmeas seed
 Parameters as Figs. 2-3: r=1, omega=2.5, D=1, v0=10, tmeas=200, dt/teq = code defaults.

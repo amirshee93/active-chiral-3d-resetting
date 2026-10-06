@@ -1,6 +1,6 @@
-"""Chi^2 comparison of the Langevin excess kurtosis with the moment hierarchy (Figs. 4, 5).
-Fills in the hierarchy K for every collected point and reports deviations per scan.
-Reads <data_dir>/K_vs_*.dat (collect_kurtosis_active.py; x K K_err K_hier msd msd_err msd_th r4 r4_err N G)
+"""Chi^2 comparison of the Langevin excess kurtosis Kst with the moment hierarchy (Figs. 4, 5).
+Fills in the hierarchy Kst for every collected point and reports deviations per scan.
+Reads <data_dir>/K_vs_*.dat (collect_kurtosis_active.py; x Kst Kst_err Kst_hier msd msd_err msd_th r4 r4_err N G)
 and writes <data_dir>/sim_vs_theory.txt.
 Usage (from the repo root): python analysis/analyze_kurtosis_sims.py data/kurtosis_active"""
 import glob, os, re, sys, numpy as np
@@ -27,19 +27,19 @@ for fn in sorted(glob.glob(os.path.join(DATA, 'K_vs_*.dat'))):
     name = os.path.basename(fn); d = np.loadtxt(fn, ndmin=2)
     for i in range(len(d)):
         p = params(name, d[i, 0]); s = solve(**p, **P)
-        d[i, 3] = s['K']
-        per.setdefault(scan_of_point(p['a'], p['Dr'], p['uz0']), {})[(p['a'], p['Dr'], p['uz0'])] = (d[i, 1], d[i, 2], s['K'], d[i, 4], d[i, 6])
-    np.savetxt(fn, d, header='x K K_err K_hier msd msd_err msd_th r4 r4_err N G', fmt='%.8g')
+        d[i, 3] = s['Kst']
+        per.setdefault(scan_of_point(p['a'], p['Dr'], p['uz0']), {})[(p['a'], p['Dr'], p['uz0'])] = (d[i, 1], d[i, 2], s['Kst'], d[i, 4], d[i, 6])
+    np.savetxt(fn, d, header='x Kst Kst_err Kst_hier msd msd_err msd_th r4 r4_err N G', fmt='%.8g')
     z = (d[:, 1] - d[:, 3]) / d[:, 2]
-    L.append(f'{name:32s} n={len(d):2d}  max|dK|={np.max(abs(d[:,1]-d[:,3])):.4f}  max|dK|/sig={np.max(abs(z)):.2f}  '
-             f'chi2/n={np.mean(z**2):.2f}  max K_err={d[:,2].max():.4f}  max|msd/th-1|={np.max(abs(d[:,4]/d[:,6]-1)):.2e}')
+    L.append(f'{name:32s} n={len(d):2d}  max|dKst|={np.max(abs(d[:,1]-d[:,3])):.4f}  max|dKst|/sig={np.max(abs(z)):.2f}  '
+             f'chi2/n={np.mean(z**2):.2f}  max Kst_err={d[:,2].max():.4f}  max|msd/th-1|={np.max(abs(d[:,4]/d[:,6]-1)):.2e}')
 L.append('--- per scan (unique points of each scan) ---')
 allz = []
 for sc in sorted(per):
     v = np.array(list(per[sc].values())); dK = v[:, 0] - v[:, 2]; z = dK / v[:, 1]; allz += list(z)
     k = list(per[sc].keys())[int(np.argmax(abs(z)))]
-    L.append(f'{sc}: n={len(v)}  max|dK|={np.max(abs(dK)):.4f}  max|dK|/sig={np.max(abs(z)):.2f} (a,Dr,u0z)={k}  '
-             f'chi2/n={np.mean(z**2):.2f}  mean dK/sig={np.mean(z):+.2f}  median K_err={np.median(v[:,1]):.4f}  '
+    L.append(f'{sc}: n={len(v)}  max|dKst|={np.max(abs(dK)):.4f}  max|dKst|/sig={np.max(abs(z)):.2f} (a,Dr,u0z)={k}  '
+             f'chi2/n={np.mean(z**2):.2f}  mean dKst/sig={np.mean(z):+.2f}  median Kst_err={np.median(v[:,1]):.4f}  '
              f'max|msd/th-1|={np.max(abs(v[:,3]/v[:,4]-1)):.2e}')
 allz = np.array(allz); L.append(f'ALL: n={len(allz)} chi2/n={np.mean(allz**2):.2f}  fraction |z|>2: {np.mean(abs(allz)>2):.3f}  |z|>3: {np.sum(abs(allz)>3)}')
 open(os.path.join(DATA, 'sim_vs_theory.txt'), 'w').write('\n'.join(L) + '\n'); print('\n'.join(L))
