@@ -4,6 +4,15 @@ title: "Noise-enhanced spreading of a helical swimmer under stochastic resetting
 type: software
 license: MIT
 repository-code: "https://github.com/amirshee93/active-chiral-3d-resetting"
+doi: "10.5281/zenodo.25281169"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25281170"
+    description: "Zenodo DOI of version v1.0"
+  - type: doi
+    value: "10.5281/zenodo.25281169"
+    description: "Zenodo concept DOI (all versions)"
+version: "v1.0"
 authors:
   - family-names: Shee
     given-names: Amir

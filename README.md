@@ -1,5 +1,7 @@
 # Noise-enhanced spreading of a helical swimmer under stochastic resetting
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25281169.svg)](https://doi.org/10.5281/zenodo.25281169)
+
 Code and data for the manuscript
 
 > **Noise-enhanced spreading of a helical swimmer under stochastic resetting**
@@ -135,6 +137,10 @@ from them. `theory/phase2.py` and `theory/phase_b.py` take several minutes on 8 
 ## Citation
 
 See `CITATION.cff`. Please cite the manuscript when you use this code or data.
+
+How to cite: Shee, A., Pattanayak, A. and Pal, P. S., *Noise-enhanced spreading of a helical swimmer under stochastic resetting*,
+code and data, Zenodo (2026), [doi:10.5281/zenodo.25281169](https://doi.org/10.5281/zenodo.25281169)
+(all versions); version v1.0: [doi:10.5281/zenodo.25281170](https://doi.org/10.5281/zenodo.25281170).
 
 ## License
 
