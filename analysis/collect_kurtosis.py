@@ -6,7 +6,9 @@ Kst = <r^4>/mu4 - 1 with mu4 from the mean and the full second-moment tensor
 (JCP definition); Kst_err = jackknife over groups. msd_err, r4_err = standard error over groups.
 group_acc must be the 14-column layout from partial_reset_kurtosis_sim.py.
 Usage (from the repo root):
-  python analysis/collect_kurtosis.py slurm/kurtosis_limits/results data/kurtosis_limits"""
+  python analysis/collect_kurtosis.py slurm/kurtosis_limits/results <out_dir>
+The manuscript tables were pooled from runs that stored only <r^2> and <r^4>; they are in
+data/kurtosis/pooled_legacy/ and are converted to K^st by analysis/convert_kurtosis.py."""
 import glob, json, math, os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'simulation'))
 from collections import defaultdict

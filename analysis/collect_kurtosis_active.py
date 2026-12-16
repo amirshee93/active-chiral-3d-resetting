@@ -5,10 +5,12 @@
   S1 -> K_vs_Dr_a=0_uz0=<u>.dat      S2 -> K_vs_uz0_Dr=<Dr>.dat
   S3 -> K_vs_a_Dr=0.5_uz0=<u>.dat    S4 -> K_vs_Dr_a=<a>_uz0=0.dat
 Points shared between scans (deduplicated in tasks) are copied into every file that needs them.
-Kst_hier is the JCP excess kurtosis from theory/hierarchy.py (mu4 of the matching Gaussian).
+Kst_hier is K^st from theory/hierarchy.py.
 group_acc must be the 14-column second-moment layout.
 Usage (from the repo root):
-  python analysis/collect_kurtosis_active.py slurm/kurtosis_active/results data/kurtosis_active"""
+  python analysis/collect_kurtosis_active.py slurm/kurtosis_active/results <out_dir>
+The manuscript tables were pooled from runs that stored only <r^2> and <r^4>; they are in
+data/kurtosis/pooled_legacy/ and are converted to K^st by analysis/convert_kurtosis.py."""
 import glob, json, math, os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'theory'))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'simulation'))

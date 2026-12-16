@@ -2,7 +2,7 @@
 """Langevin simulation of the orientation autocorrelation C_r(t) = <u(t).u0> of a 3D
 active particle under constant torque omega*z_hat and Poissonian complete resetting
 of the orientation, u -> u0, at rate r (position is irrelevant for C_r).
-Paper: active_torque_3d_resetting, Sec. Orientation autocorrelation, Fig. 1(e)-(g).
+Manuscript: Sec. on the orientation autocorrelation, Fig. 1(e)-(g).
 Integrator: identical to partial_reset_sim.py (Cartesian, no polar singularity):
   * torque: exact rotation of u about z by omega*dt
   * rotational noise: eta = sqrt(2 Dr dt) (I - u u) xi, geodesic step, renormalised

@@ -7,7 +7,10 @@ __pycache__/
 .venv/
 venv/
 
-# Simulation output, Slurm logs and task lists (regenerate with make_tasks*.py)
+# Raw position samples (regenerate with simulation/density_samples.py and renewal_samples.py)
+data/samples/
+
+# Slurm output, logs and task lists (regenerate with make_tasks*.py)
 slurm/*/results*/
 slurm/*/test/
 slurm/*/logs/
@@ -16,42 +19,7 @@ slurm/*/tasks*.tsv
 *.err
 *.log
 
-# Processed data and theory caches (regenerate; see data/README.md).
-# The Kst caches used by Figs. 4-6 are tracked; raw simulation pools are not.
-data/*
-!data/README.md
-!data/theory/
-data/theory/*
-!data/theory/theory_kurtosis.npz
-!data/theory/phase2.npz
-!data/theory/phase_thresholds.npz
-*.npz
-!data/theory/theory_kurtosis.npz
-!data/theory/phase2.npz
-!data/theory/phase_thresholds.npz
-*.npy
-*.json
-
-# Figures and archives. Manuscript renderings of Figs. 4, 5, 6 and 8 are tracked.
-figures/output/*
-!figures/output/fig4.pdf
-!figures/output/fig4.png
-!figures/output/fig5.pdf
-!figures/output/fig5.png
-!figures/output/fig6.pdf
-!figures/output/fig6.png
-!figures/output/fig8.pdf
-!figures/output/fig8.png
-*.pdf
-!figures/output/fig4.pdf
-!figures/output/fig5.pdf
-!figures/output/fig6.pdf
-!figures/output/fig8.pdf
-*.png
-!figures/output/fig4.png
-!figures/output/fig5.png
-!figures/output/fig6.png
-!figures/output/fig8.png
+# Archives
 *.tgz
 *.tar.gz
 *.zip
@@ -60,3 +28,4 @@ figures/output/*
 .DS_Store
 ._*
 *.swp
+*~

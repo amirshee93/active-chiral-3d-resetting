@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 """Gather the per-task JSON files written by simulation/partial_reset_sim.py into .dat tables.
-Used for slurm/partial (-> data/partial, Figs. 2(a), 3(a),(b)) and slurm/astar (-> data/astar, Fig. 3(d)).
-2-column files (x, value), same layout as analysis/msd/MSD_vs_Dr_data:
+Used for slurm/partial (-> data/fig3/partial, Figs. 2(a), 3(a),(b)) and slurm/astar (-> data/fig3/astar, Fig. 3(d)).
+Only the full_* tables are kept in the repository (the 2-column files repeat their first columns).
+2-column files (x, value), x and value:
   MSD_vs_a_Dr=0.5_uz0=<u>.dat            a     <r^2>
   var_vs_a_Dr=0.5_uz0=<u>.dat            a     sigma^2 = <r^2> - |<r>|^2
   MSD_vs_Dr_partial_a=<a>_uz0=<u>.dat    D_r   <r^2>
@@ -9,8 +10,8 @@ Used for slurm/partial (-> data/partial, Figs. 2(a), 3(a),(b)) and slurm/astar (
 Full tables (same names with prefix 'full_') have columns:
   x MSD MSD_err var var_err var*(1-a^2) meansq meansq_err MSD_th var_th meansq_th
 Usage (from the repo root):
-  python analysis/collect_partial.py slurm/partial/results data/partial
-  python analysis/collect_partial.py slurm/astar/results   data/astar
+  python analysis/collect_partial.py slurm/partial/results data/fig3/partial
+  python analysis/collect_partial.py slurm/astar/results   data/fig3/astar
 """
 import glob, json, os, sys
 from collections import defaultdict

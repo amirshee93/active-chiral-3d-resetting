@@ -2,21 +2,10 @@
 under partial resetting at D=0 [Eqs. scaling_partial, F, Lambda, astar of the paper], with analytic checks.
 a* = k*/(1+k*), k* = sup_{x>0, F'>0} F'(x)/(-Lambda'(x)), evaluated on a dense log grid
 (x = 1e-10..1e3, plus x = 0) with bounded refinement; the supremum is attained as x -> 0+, where it
-equals kstar_closed() (checked).  (Extracted from the draft script make_fig3_astar.py.)
+equals kstar_closed() (checked).
 """
-import os, sys
-sys.dont_write_bytecode=True
-os.environ.setdefault('MPLCONFIGDIR','/tmp/active3d-fig1-mpl')
-import argparse
-from pathlib import Path
 import numpy as np
 from scipy.optimize import minimize_scalar
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
-from matplotlib.ticker import LogLocator, NullFormatter, MultipleLocator
-
 # ------------------------------------------------------------------ theory
 def F(x,al,u):
     p=2*x+1; q=6*x+1
@@ -60,7 +49,7 @@ def astar(al,u):
     return k/(1+k)
 
 def msd_partial(Dr,r,omega,D,v0,uz,a):
-    """Eqs. (MSD_st), (mean_r0), (mean_partial), (MSD_partial_compact); as in make_fig2_partial_sim.py."""
+    """Eqs. (MSD_st), (mean_r0), (mean_partial), (MSD_partial_compact); same as theory/msd_closed_form.py."""
     Dr=np.asarray(Dr,dtype=float); lam=r+2*Dr
     m0=6*D/r+2*v0**2/(r*(omega**2+lam**2))*(lam+omega**2*(2*Dr+r*uz**2)/(lam*(r+6*Dr)))
     q0=v0**2*(uz**2/lam**2+(1-uz**2)/(lam**2+omega**2))

@@ -1,4 +1,4 @@
-"""Task lists for the final revision (Figs. 1(e)-(g), 2(a) top-up, 2(b)).
+"""Task lists for the complete-resetting campaigns (Figs. 1(e)-(g), 2(a) top-up, 2(b)).
   tasks_cr.tsv : C_r(t), r=1, Dr=0.5, omega in {0.2,2,20}, u0z in {0,0.5,1}, N=1e6 (cr_sim.py)
   tasks_msd.tsv: complete resetting (a=0) MSD, r=1, omega=2.5, D=1, v0=10 (partial_reset_sim.py)
      F2B: Dr in {0.01,0.5,2}, u0z in {0,0.1,...,0.9,0.95,1}, 4 x 2.5e4 trajectories, dt=1e-3

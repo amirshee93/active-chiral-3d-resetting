@@ -1,21 +1,21 @@
-"""Fig. 2 data. Pool the replicate runs of slurm/final_rev/run_msd.sbatch (partial_reset_sim.py at a=0;
+"""Fig. 2 data. Pool the replicate runs of slurm/complete_reset/run_msd.sbatch (partial_reset_sim.py at a=0;
 VACC job 5581407 for the paper).
 F2B: Fig. 2(b), D_r in {0.01,0.5,2} x 12 values of u0z, 4 reps of N=2.5e4 (total 1e5 trajectories).
 F2A: Fig. 2(a) top-up, D_r in {7.19686,13.895,26.827,51.7947} x u0z in {0,0.5,1}, 5 reps of N=1e4 with dt=0.004/D_r.
 Reps have equal N, so the pooled value is the plain mean and SE = sqrt(sum SE_k^2)/n_rep.
-Fig. 2(a) final data = archived Cartesian a=0 data (analysis/msd/partial_data, full_vs_Dr_partial_a=0_*)
+Fig. 2(a) data = the a=0 partial-resetting runs (data/fig3/partial/full_vs_Dr_partial_a=0_*)
 with the four dt-biased large-D_r points replaced by the F2A top-up.
 Usage (from the repo root; defaults shown):
-  python analysis/collect_msd.py --results slurm/final_rev/results_msd --partial-data data/partial --out data/msd_pooled
+  python analysis/collect_msd.py --results slurm/complete_reset/results_msd --partial-data data/fig3/partial --out data/fig2/msd_pooled
 Writes fig2a_uz0=<u>.dat, fig2b_Dr=<Dr>.dat and the chi^2 summary msd_agreement.txt to --out."""
-import argparse, json, glob, re, numpy as np
+import argparse, json, glob, numpy as np
 from collections import defaultdict
 from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 ap = argparse.ArgumentParser()
-ap.add_argument('--results', type=Path, default=REPO/'slurm'/'final_rev'/'results_msd')
-ap.add_argument('--partial-data', type=Path, default=REPO/'data'/'partial')
-ap.add_argument('--out', type=Path, default=REPO/'data'/'msd_pooled')
+ap.add_argument('--results', type=Path, default=REPO/'slurm'/'complete_reset'/'results_msd')
+ap.add_argument('--partial-data', type=Path, default=REPO/'data'/'fig3'/'partial')
+ap.add_argument('--out', type=Path, default=REPO/'data'/'fig2'/'msd_pooled')
 ARGS = ap.parse_args()
 def msd_ss(Dr, r=1., omega=2.5, D=1., v0=10., uz=0.):
     lam = r + 2*Dr

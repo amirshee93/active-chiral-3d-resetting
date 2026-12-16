@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this code or data, please cite the manuscript."
+title: "Noise-enhanced spreading of a helical swimmer under stochastic resetting"
+type: software
+license: MIT
+repository-code: "https://github.com/amirshee93/active-chiral-3d-resetting"
+authors:
+  - family-names: Shee
+    given-names: Amir
+    affiliation: "Department of Physics, University of Vermont, Burlington, Vermont 05405, USA"
+  - family-names: Pattanayak
+    given-names: Anweshika
+    affiliation: "Department of Theoretical Physics, Tata Institute of Fundamental Research, Mumbai 400005, India"
+  - family-names: Pal
+    given-names: P. S.
+    affiliation: "School of Computational Sciences, Korea Institute for Advanced Study, Seoul 02455, Korea"
+preferred-citation:
+  type: article
+  title: "Noise-enhanced spreading of a helical swimmer under stochastic resetting"
+  journal: "SciPost Physics"
+  status: submitted
+  authors:
+    - family-names: Shee
+      given-names: Amir
+    - family-names: Pattanayak
+      given-names: Anweshika
+    - family-names: Pal
+      given-names: P. S.

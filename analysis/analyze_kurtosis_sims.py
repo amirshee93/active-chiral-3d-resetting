@@ -2,7 +2,7 @@
 Fills in the hierarchy Kst for every collected point and reports deviations per scan.
 Reads <data_dir>/K_vs_*.dat (collect_kurtosis_active.py; x Kst Kst_err Kst_hier msd msd_err msd_th r4 r4_err N G)
 and writes <data_dir>/sim_vs_theory.txt.
-Usage (from the repo root): python analysis/analyze_kurtosis_sims.py data/kurtosis_active"""
+Usage (from the repo root): python analysis/analyze_kurtosis_sims.py <dir of K_vs_*.dat tables>"""
 import glob, os, re, sys, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'theory'))
 DATA = sys.argv[1] if len(sys.argv) > 1 else 'data_active'
