@@ -6,7 +6,6 @@ Code and data for the manuscript
 
 > **Noise-enhanced spreading of a helical swimmer under stochastic resetting**
 > Amir Shee, Anweshika Pattanayak and P. S. Pal
-> SciPost Physics (submitted)
 
 Amir Shee and Anweshika Pattanayak contributed equally.
 Affiliations: Department of Physics, University of Vermont (A.S.); Department of Theoretical Physics, Tata Institute of
